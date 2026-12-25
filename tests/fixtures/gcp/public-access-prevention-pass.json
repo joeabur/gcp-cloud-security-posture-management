@@ -1,0 +1,8 @@
+{
+  "buckets": [
+    {
+      "name": "synthetic-protected-bucket",
+      "public_access_prevention": "enforced"
+    }
+  ]
+}

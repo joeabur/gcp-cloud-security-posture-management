@@ -1,0 +1,10 @@
+{
+  "firewall_rules": [
+    {
+      "name": "synthetic-private-ssh",
+      "direction": "INGRESS",
+      "source_ranges": ["10.0.0.0/8"],
+      "allowed": [{"protocol": "tcp", "ports": ["22"]}]
+    }
+  ]
+}

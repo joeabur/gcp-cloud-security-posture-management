@@ -1,0 +1,7 @@
+{
+  "error": {
+    "type": "permission_denied",
+    "message": "Synthetic fixture: access denied"
+  },
+  "buckets": []
+}

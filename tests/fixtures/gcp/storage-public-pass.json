@@ -1,0 +1,13 @@
+{
+  "buckets": [
+    {
+      "name": "synthetic-private-bucket",
+      "bindings": [
+        {
+          "role": "roles/storage.objectViewer",
+          "members": ["serviceAccount:reader@example.invalid"]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "buckets": [
+    {
+      "name": "synthetic-public-bucket",
+      "bindings": [
+        {
+          "role": "roles/storage.objectViewer",
+          "members": ["allUsers"]
+        }
+      ]
+    }
+  ]
+}

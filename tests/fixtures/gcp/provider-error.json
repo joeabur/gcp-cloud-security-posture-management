@@ -1,0 +1,7 @@
+{
+  "error": {
+    "type": "provider_error",
+    "message": "Synthetic fixture: provider request failed"
+  },
+  "buckets": []
+}

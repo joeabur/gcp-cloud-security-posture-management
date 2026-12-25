@@ -1,0 +1,16 @@
+{
+  "firewall_rules": [
+    {
+      "name": "synthetic-public-ssh",
+      "direction": "INGRESS",
+      "source_ranges": ["0.0.0.0/0"],
+      "allowed": [{"protocol": "tcp", "ports": ["22"]}]
+    },
+    {
+      "name": "synthetic-public-rdp",
+      "direction": "INGRESS",
+      "source_ranges": ["::/0"],
+      "allowed": [{"protocol": "tcp", "ports": ["3389"]}]
+    }
+  ]
+}
