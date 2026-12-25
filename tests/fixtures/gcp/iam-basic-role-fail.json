@@ -1,0 +1,9 @@
+{
+  "project_id": "synthetic-posture-lab",
+  "project_iam_policy": [
+    {
+      "role": "roles/editor",
+      "members": ["user:synthetic@example.invalid"]
+    }
+  ]
+}

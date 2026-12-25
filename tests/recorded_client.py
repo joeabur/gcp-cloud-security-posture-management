@@ -1,11 +1,22 @@
 """Test client that replays synthetic, normalized API responses."""
 
 import json
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from gcp_posture.client import AllowedProtocol, FirewallRule, PolicyBinding
-from gcp_posture.errors import PermissionDeniedError, ProviderError
+from gcp_posture.client import (
+    AllowedProtocol,
+    FirewallRule,
+    PolicyBinding,
+    ServiceAccount,
+    ServiceAccountKey,
+)
+from gcp_posture.errors import (
+    NotAssessedError,
+    PermissionDeniedError,
+    ProviderError,
+)
 
 FIXTURE_DIR = Path(__file__).parent / "fixtures" / "gcp"
 
@@ -13,6 +24,7 @@ FIXTURE_DIR = Path(__file__).parent / "fixtures" / "gcp"
 class RecordedClient:
     def __init__(self, response: dict[str, Any]) -> None:
         self._response = response
+        self.project_id = str(response.get("project_id", "synthetic-project"))
 
     def _raise_recorded_error(self) -> None:
         error = self._response.get("error")
@@ -51,6 +63,14 @@ class RecordedClient:
                 return str(item["public_access_prevention"])
         raise ProviderError(f"No recorded bucket metadata for {bucket}")
 
+    def get_bucket_uniform_bucket_level_access(self, bucket: str) -> bool | None:
+        self._raise_recorded_error()
+        for item in self._response.get("buckets", []):
+            if item["name"] == bucket:
+                state = item.get("uniform_bucket_level_access")
+                return bool(state) if state is not None else None
+        raise ProviderError(f"No recorded bucket metadata for {bucket}")
+
     def list_firewall_rules(self) -> list[FirewallRule]:
         self._raise_recorded_error()
         return [
@@ -73,3 +93,58 @@ class RecordedClient:
             )
             for rule in self._response.get("firewall_rules", [])
         ]
+
+    def get_project_number(self) -> str:
+        self._raise_recorded_error()
+        return str(self._response.get("project_number", ""))
+
+    def get_project_iam_policy(self) -> list[PolicyBinding]:
+        self._raise_recorded_error()
+        return [
+            PolicyBinding(
+                role=str(binding["role"]),
+                members=tuple(str(member) for member in binding["members"]),
+            )
+            for binding in self._response.get("project_iam_policy", [])
+        ]
+
+    def list_service_accounts(self) -> list[ServiceAccount]:
+        self._raise_recorded_error()
+        return [
+            ServiceAccount(email=str(account["email"]))
+            for account in self._response.get("service_accounts", [])
+        ]
+
+    def list_service_account_keys(
+        self, service_account_email: str
+    ) -> list[ServiceAccountKey]:
+        self._raise_recorded_error()
+        for account in self._response.get("service_accounts", []):
+            if account["email"] != service_account_email:
+                continue
+            return [
+                ServiceAccountKey(
+                    key_id=str(key["key_id"]),
+                    key_type=str(key["key_type"]),
+                    valid_after=_parse_datetime(key.get("valid_after")),
+                    valid_before=_parse_datetime(key.get("valid_before")),
+                    disabled=bool(key.get("disabled", False)),
+                )
+                for key in account.get("keys", [])
+            ]
+        return []
+
+    def get_effective_audit_log_types(self, service: str) -> frozenset[str]:
+        self._raise_recorded_error()
+        audit_types = self._response.get("audit_log_types", {})
+        if service not in audit_types:
+            raise NotAssessedError(
+                f"Effective audit logging policy is unavailable for {service}"
+            )
+        return frozenset(str(log_type) for log_type in audit_types[service])
+
+
+def _parse_datetime(value: str | None) -> datetime | None:
+    if value is None:
+        return None
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))

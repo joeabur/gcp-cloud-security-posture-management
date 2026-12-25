@@ -1,0 +1,16 @@
+{
+  "firewall_rules": [
+    {
+      "name": "synthetic-limited-web",
+      "direction": "INGRESS",
+      "source_ranges": ["0.0.0.0/0"],
+      "allowed": [{"protocol": "tcp", "ports": ["443"]}]
+    },
+    {
+      "name": "synthetic-private-all",
+      "direction": "INGRESS",
+      "source_ranges": ["10.0.0.0/8"],
+      "allowed": [{"protocol": "all"}]
+    }
+  ]
+}

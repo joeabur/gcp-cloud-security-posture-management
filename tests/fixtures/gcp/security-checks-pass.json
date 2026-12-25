@@ -1,0 +1,16 @@
+{
+  "project_id": "synthetic-posture-lab",
+  "project_number": "123456789012",
+  "project_iam_policy": [],
+  "service_accounts": [
+    {
+      "email": "auditor@synthetic-posture-lab.iam.gserviceaccount.com",
+      "keys": []
+    }
+  ],
+  "audit_log_types": {
+    "storage.googleapis.com": ["ADMIN_READ", "DATA_READ", "DATA_WRITE"],
+    "compute.googleapis.com": ["ADMIN_READ", "DATA_READ", "DATA_WRITE"],
+    "iam.googleapis.com": ["ADMIN_READ", "DATA_READ", "DATA_WRITE"]
+  }
+}

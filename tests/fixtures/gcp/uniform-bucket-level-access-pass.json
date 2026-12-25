@@ -1,0 +1,8 @@
+{
+  "buckets": [
+    {
+      "name": "synthetic-uniform-bucket",
+      "uniform_bucket_level_access": true
+    }
+  ]
+}

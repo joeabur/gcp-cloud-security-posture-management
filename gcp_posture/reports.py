@@ -19,7 +19,11 @@ def _result_dict(result: CheckResult) -> dict[str, Any]:
                 "severity": finding.severity.value,
                 "resource": finding.resource,
                 "evidence": finding.evidence,
-                "remediation": finding.remediation,
+                "remediation": {
+                    "guidance": finding.remediation.guidance,
+                    "gcloud_example": finding.remediation.gcloud_example,
+                    "terraform_example": finding.remediation.terraform_example,
+                },
             }
             for finding in result.findings
         ],
@@ -46,6 +50,7 @@ def render_html(results: Sequence[CheckResult]) -> str:
                 evidence = json.dumps(
                     finding.evidence, ensure_ascii=False, sort_keys=True
                 )
+                remediation = finding.remediation
                 rows.append(
                     "<tr>"
                     f"<td>{html.escape(result.check_id)}</td>"
@@ -53,7 +58,12 @@ def render_html(results: Sequence[CheckResult]) -> str:
                     f"<td>{html.escape(finding.severity.value)}</td>"
                     f"<td>{html.escape(finding.resource)}</td>"
                     f"<td><code>{html.escape(evidence)}</code></td>"
-                    f"<td>{html.escape(finding.remediation)}</td>"
+                    "<td>"
+                    f"{html.escape(remediation.guidance)}"
+                    "<pre>"
+                    f"gcloud: {html.escape(remediation.gcloud_example)}\n"
+                    f"Terraform: {html.escape(remediation.terraform_example)}"
+                    "</pre></td>"
                     "</tr>"
                 )
         else:

@@ -3,7 +3,13 @@
 import json
 import unittest
 
-from gcp_posture.models import CheckResult, CheckStatus, Finding, Severity
+from gcp_posture.models import (
+    CheckResult,
+    CheckStatus,
+    Finding,
+    Remediation,
+    Severity,
+)
 from gcp_posture.reports import render_html, render_json
 
 
@@ -36,7 +42,11 @@ class ReportTests(unittest.TestCase):
                         severity=Severity.HIGH,
                         resource="<script>alert(1)</script>",
                         evidence={"member": "<img src=x onerror=alert(1)>"},
-                        remediation="Remove <script> access.",
+                        remediation=Remediation(
+                            guidance="Remove <script> access.",
+                            gcloud_example="gcloud command <script>",
+                            terraform_example='value = "<script>"',
+                        ),
                     ),
                 ),
             ),

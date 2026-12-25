@@ -1,0 +1,8 @@
+{
+  "project_id": "synthetic-posture-lab",
+  "audit_log_types": {
+    "storage.googleapis.com": ["ADMIN_READ"],
+    "compute.googleapis.com": ["ADMIN_READ"],
+    "iam.googleapis.com": ["ADMIN_READ"]
+  }
+}

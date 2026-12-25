@@ -1,0 +1,12 @@
+{
+  "project_id": "synthetic-posture-lab",
+  "project_number": "123456789012",
+  "project_iam_policy": [
+    {
+      "role": "roles/editor",
+      "members": [
+        "serviceAccount:123456789012-compute@developer.gserviceaccount.com"
+      ]
+    }
+  ]
+}

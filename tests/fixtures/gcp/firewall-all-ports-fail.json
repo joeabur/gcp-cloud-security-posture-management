@@ -1,0 +1,16 @@
+{
+  "firewall_rules": [
+    {
+      "name": "synthetic-internet-all-protocols",
+      "direction": "INGRESS",
+      "source_ranges": ["0.0.0.0/0"],
+      "allowed": [{"protocol": "all"}]
+    },
+    {
+      "name": "synthetic-internet-all-tcp",
+      "direction": "INGRESS",
+      "source_ranges": ["::/0"],
+      "allowed": [{"protocol": "tcp"}]
+    }
+  ]
+}

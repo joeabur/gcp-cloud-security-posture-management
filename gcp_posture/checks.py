@@ -5,7 +5,13 @@ from typing import Protocol
 
 from gcp_posture.client import AllowedProtocol, SecurityClient
 from gcp_posture.errors import NotAssessedError
-from gcp_posture.models import CheckResult, CheckStatus, Finding, Severity
+from gcp_posture.models import (
+    CheckResult,
+    CheckStatus,
+    Finding,
+    Remediation,
+    Severity,
+)
 
 
 class Check(Protocol):
@@ -41,9 +47,18 @@ class PublicBucketIamCheck:
                             "members": ", ".join(sorted(set(public_members))),
                             "roles": ", ".join(sorted(public_roles)),
                         },
-                        remediation=(
-                            "Remove public IAM members from the bucket policy and "
-                            "grant access only to the required identities."
+                        remediation=Remediation(
+                            guidance="Remove public IAM members from the bucket "
+                            "policy and grant access only to required identities.",
+                            gcloud_example=(
+                                "gcloud storage buckets remove-iam-policy-binding "
+                                "gs://BUCKET_NAME --member=allUsers "
+                                "--role=roles/storage.objectViewer"
+                            ),
+                            terraform_example=(
+                                "Remove the allUsers "
+                                "google_storage_bucket_iam_member resource."
+                            ),
                         ),
                     )
                 )
@@ -74,12 +89,60 @@ class PublicAccessPreventionCheck:
                         severity=Severity.MEDIUM,
                         resource=bucket,
                         evidence={"public_access_prevention": state},
-                        remediation=(
-                            "Enforce public access prevention on the bucket or an "
-                            "applicable parent policy."
+                        remediation=Remediation(
+                            guidance="Enforce public access prevention on the "
+                            "bucket or an applicable parent policy.",
+                            gcloud_example=(
+                                "gcloud storage buckets update gs://BUCKET_NAME "
+                                "--public-access-prevention"
+                            ),
+                            terraform_example=(
+                                'Set public_access_prevention = "enforced" on the '
+                                "google_storage_bucket resource."
+                            ),
                         ),
                     )
                 )
+        if findings:
+            return CheckResult(self.check_id, CheckStatus.FAIL, tuple(findings))
+        return CheckResult(self.check_id, CheckStatus.PASS)
+
+
+class UniformBucketLevelAccessCheck:
+    check_id = "gcs.uniform_bucket_level_access"
+
+    def run(self, client: SecurityClient) -> CheckResult:
+        findings: list[Finding] = []
+        for bucket in client.list_buckets():
+            enabled = client.get_bucket_uniform_bucket_level_access(bucket)
+            if enabled is None:
+                raise NotAssessedError(
+                    f"Uniform bucket-level access state is unknown for {bucket}"
+                )
+            if enabled:
+                continue
+            findings.append(
+                Finding(
+                    id=f"{self.check_id}:{bucket}",
+                    severity=Severity.MEDIUM,
+                    resource=bucket,
+                    evidence={"uniform_bucket_level_access": enabled},
+                    remediation=Remediation(
+                        guidance=(
+                            "Enable uniform bucket-level access and manage "
+                            "permissions with IAM."
+                        ),
+                        gcloud_example=(
+                            "gcloud storage buckets update gs://BUCKET_NAME "
+                            "--uniform-bucket-level-access"
+                        ),
+                        terraform_example=(
+                            "Set uniform_bucket_level_access = true on the "
+                            "google_storage_bucket resource."
+                        ),
+                    ),
+                )
+            )
         if findings:
             return CheckResult(self.check_id, CheckStatus.FAIL, tuple(findings))
         return CheckResult(self.check_id, CheckStatus.PASS)
@@ -119,9 +182,17 @@ class PublicAdminPortsCheck:
                             "ports": ", ".join(str(port) for port in exposed_ports),
                             "direction": rule.direction.upper(),
                         },
-                        remediation=(
-                            "Restrict the ingress source ranges and exposed "
-                            "management ports to approved administrative networks."
+                        remediation=Remediation(
+                            guidance="Restrict ingress source ranges and management "
+                            "ports to approved administrative networks.",
+                            gcloud_example=(
+                                "gcloud compute firewall-rules update RULE_NAME "
+                                "--source-ranges=TRUSTED_CIDR"
+                            ),
+                            terraform_example=(
+                                "Restrict source_ranges and allowed ports on the "
+                                "google_compute_firewall resource."
+                            ),
                         ),
                     )
                 )
@@ -168,3 +239,66 @@ class PublicAdminPortsCheck:
                 f"Firewall port range is outside the valid range: {port_spec!r}"
             )
         return start, end
+
+
+class PublicAllPortsIngressCheck:
+    check_id = "compute.public_all_ports_ingress"
+
+    def run(self, client: SecurityClient) -> CheckResult:
+        findings: list[Finding] = []
+        for rule in client.list_firewall_rules():
+            if rule.disabled or rule.direction.upper() != "INGRESS":
+                continue
+            public_ranges = tuple(
+                source_range
+                for source_range in rule.source_ranges
+                if PublicAdminPortsCheck._is_anywhere(source_range)
+            )
+            if not public_ranges or not any(
+                self._allows_all_ports(allowed) for allowed in rule.allowed
+            ):
+                continue
+            findings.append(
+                Finding(
+                    id=f"{self.check_id}:{rule.name}",
+                    severity=Severity.CRITICAL,
+                    resource=rule.name,
+                    evidence={
+                        "source_ranges": ", ".join(sorted(public_ranges)),
+                        "protocols": ", ".join(
+                            sorted({allowed.protocol for allowed in rule.allowed})
+                        ),
+                    },
+                    remediation=Remediation(
+                        guidance=(
+                            "Disable the broad ingress rule or narrow its source "
+                            "ranges, protocols, and ports."
+                        ),
+                        gcloud_example=(
+                            "gcloud compute firewall-rules update RULE_NAME "
+                            "--source-ranges=TRUSTED_CIDR"
+                        ),
+                        terraform_example=(
+                            "Restrict source_ranges and allowed blocks on the "
+                            "google_compute_firewall resource."
+                        ),
+                    ),
+                )
+            )
+        if findings:
+            return CheckResult(self.check_id, CheckStatus.FAIL, tuple(findings))
+        return CheckResult(self.check_id, CheckStatus.PASS)
+
+    @staticmethod
+    def _allows_all_ports(allowed: AllowedProtocol) -> bool:
+        protocol = allowed.protocol.lower()
+        if protocol == "all":
+            return True
+        if protocol not in {"tcp", "udp"}:
+            return False
+        if allowed.ports is None:
+            return True
+        return any(
+            PublicAdminPortsCheck._parse_port_spec(port_spec) == (0, 65535)
+            for port_spec in allowed.ports
+        )

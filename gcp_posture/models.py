@@ -23,12 +23,19 @@ type EvidenceValue = str | int | float | bool | None
 
 
 @dataclass(frozen=True)
+class Remediation:
+    guidance: str
+    gcloud_example: str
+    terraform_example: str
+
+
+@dataclass(frozen=True)
 class Finding:
     id: str
     severity: Severity
     resource: str
     evidence: dict[str, EvidenceValue]
-    remediation: str
+    remediation: Remediation
 
 
 @dataclass(frozen=True)

@@ -1,13 +1,29 @@
 """Registration and execution of independent security checks."""
 
 from collections.abc import Iterable
+from datetime import UTC, datetime
 
-from gcp_posture.checks import Check
+from gcp_posture.audit_checks import audit_log_check_registry
+from gcp_posture.checks import (
+    Check,
+    PublicAccessPreventionCheck,
+    PublicAdminPortsCheck,
+    PublicAllPortsIngressCheck,
+    PublicBucketIamCheck,
+    UniformBucketLevelAccessCheck,
+)
 from gcp_posture.client import SecurityClient
 from gcp_posture.errors import (
     NotAssessedError,
     PermissionDeniedError,
     ProviderError,
+)
+from gcp_posture.iam_checks import (
+    BasicProjectRolesCheck,
+    DefaultComputeServiceAccountEditorCheck,
+    OldUserManagedServiceAccountKeysCheck,
+    PublicProjectIamCheck,
+    UserManagedServiceAccountKeysCheck,
 )
 from gcp_posture.models import CheckResult, CheckStatus
 
@@ -19,6 +35,10 @@ class CheckRegistry:
         if len(check_ids) != len(set(check_ids)):
             raise ValueError("Check IDs must be unique")
         self._checks = registered
+
+    @property
+    def check_ids(self) -> tuple[str, ...]:
+        return tuple(check.check_id for check in self._checks)
 
     def run_all(self, client: SecurityClient) -> tuple[CheckResult, ...]:
         results: list[CheckResult] = []
@@ -49,3 +69,22 @@ class CheckRegistry:
                 )
             results.append(result)
         return tuple(results)
+
+
+def default_registry(now: datetime | None = None) -> CheckRegistry:
+    reference_time = now or datetime.now(UTC)
+    return CheckRegistry(
+        [
+            PublicBucketIamCheck(),
+            PublicAccessPreventionCheck(),
+            UniformBucketLevelAccessCheck(),
+            PublicAdminPortsCheck(),
+            PublicAllPortsIngressCheck(),
+            BasicProjectRolesCheck(),
+            PublicProjectIamCheck(),
+            DefaultComputeServiceAccountEditorCheck(),
+            UserManagedServiceAccountKeysCheck(now=reference_time),
+            OldUserManagedServiceAccountKeysCheck(now=reference_time),
+            *audit_log_check_registry(),
+        ]
+    )
