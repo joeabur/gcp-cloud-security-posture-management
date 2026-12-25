@@ -1,0 +1,38 @@
+{
+  "required_findings": [
+    "gcs.public_bucket_iam:${bucket_name}",
+    "gcs.uniform_bucket_level_access:${bucket_name}",
+    "compute.public_admin_ports:posture-lab-public-admin",
+    "compute.public_all_ports_ingress:posture-lab-public-all-ports",
+    "iam.basic_project_roles:roles/editor:serviceAccount:lab-overprivileged@${project_id}.iam.gserviceaccount.com",
+    "iam.public_project_principals:roles/viewer:allUsers"
+  ],
+  "optional_findings": [
+    "gcs.public_access_prevention:${bucket_name}",
+    "iam.default_compute_service_account_editor:serviceAccount:${project_number}-compute@developer.gserviceaccount.com",
+    "logging.admin_read_audit:storage.googleapis.com",
+    "logging.admin_read_audit:compute.googleapis.com",
+    "logging.admin_read_audit:iam.googleapis.com",
+    "logging.data_access_audit:storage.googleapis.com",
+    "logging.data_access_audit:compute.googleapis.com",
+    "logging.data_access_audit:iam.googleapis.com"
+  ],
+  "required_failing_checks": [
+    "gcs.public_bucket_iam",
+    "gcs.uniform_bucket_level_access",
+    "compute.public_admin_ports",
+    "compute.public_all_ports_ingress",
+    "iam.basic_project_roles",
+    "iam.public_project_principals"
+  ],
+  "optional_checks": [
+    "gcs.public_access_prevention",
+    "iam.default_compute_service_account_editor",
+    "logging.admin_read_audit",
+    "logging.data_access_audit"
+  ],
+  "clean_checks": [
+    "iam.user_managed_service_account_keys",
+    "iam.old_user_managed_service_account_keys"
+  ]
+}

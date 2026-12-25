@@ -1,0 +1,4 @@
+organization_id    = "REPLACE_WITH_ORGANIZATION_ID"
+billing_account_id = "REPLACE_WITH_BILLING_ACCOUNT_ID"
+project_id         = "unique-lab-123-posture-lab"
+bucket_name        = "replace-with-unique-posture-lab-bucket"
