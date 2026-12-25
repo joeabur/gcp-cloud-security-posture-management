@@ -1,0 +1,16 @@
+{
+  "project_id": "synthetic-posture-lab",
+  "service_accounts": [
+    {
+      "email": "worker@synthetic-posture-lab.iam.gserviceaccount.com",
+      "keys": [
+        {
+          "key_id": "synthetic-key-no-created-time",
+          "key_type": "USER_MANAGED",
+          "valid_after": null,
+          "valid_before": null
+        }
+      ]
+    }
+  ]
+}

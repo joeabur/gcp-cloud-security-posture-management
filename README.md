@@ -28,7 +28,8 @@ flowchart LR
 The 12 checks cover public bucket IAM, public access prevention, uniform bucket
 access, public SSH/RDP and all-port ingress, basic project roles, public project
 principals, default Compute Engine service-account Editor, active and old
-user-managed service-account keys, and Admin Read/Data Access audit logging.
+user-managed service-account keys, and Admin Read/Data Access audit logging
+including configured identity exemptions.
 Each check reports its own status; errors and insufficient permissions never
 become passes.
 
@@ -88,11 +89,14 @@ without its explicit `--apply` flag and your own approval.
 - No live GCP API adapter or CLI is implemented; nothing in this repo has
   scanned a real GCP project.
 - Fixtures are synthetic normalized responses, not captured provider responses.
-- Firewall checks detect broad configured rules, not effective reachability.
+- Firewall checks detect broad configured rules, but do not evaluate firewall
+  priorities, deny-rule precedence, or effective reachability.
 - Audit checks need effective policy data; inaccessible inherited policy is
-  `NOT_ASSESSED`.
+  `NOT_ASSESSED`. Configured exemptions for required audit types fail the check.
 - The proposed IAM role set is not verified against current Google Cloud IAM
   documentation. Review `docs/iam-permissions.md` before granting roles.
+- The gcloud remediation examples were not verified against current Google
+  Cloud CLI documentation and have not been run; review their syntax before use.
 - No Terraform lab was applied. The examples have not been validated against a
   real organization or billing account.
 

@@ -7,6 +7,8 @@ from typing import Any
 
 from gcp_posture.client import (
     AllowedProtocol,
+    AuditLogTypeConfig,
+    EffectiveAuditConfig,
     FirewallRule,
     PolicyBinding,
     ServiceAccount,
@@ -134,14 +136,25 @@ class RecordedClient:
             ]
         return []
 
-    def get_effective_audit_log_types(self, service: str) -> frozenset[str]:
+    def get_effective_audit_config(self, service: str) -> EffectiveAuditConfig:
         self._raise_recorded_error()
         audit_types = self._response.get("audit_log_types", {})
         if service not in audit_types:
             raise NotAssessedError(
                 f"Effective audit logging policy is unavailable for {service}"
             )
-        return frozenset(str(log_type) for log_type in audit_types[service])
+        exemptions = self._response.get("audit_log_exemptions", {}).get(service, {})
+        return EffectiveAuditConfig(
+            audit_log_configs=tuple(
+                AuditLogTypeConfig(
+                    log_type=str(log_type),
+                    exempted_members=tuple(
+                        str(member) for member in exemptions.get(log_type, [])
+                    ),
+                )
+                for log_type in audit_types[service]
+            )
+        )
 
 
 def _parse_datetime(value: str | None) -> datetime | None:

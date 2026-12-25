@@ -63,3 +63,21 @@ class CompareFindingsTests(unittest.TestCase):
         errors = compare_findings(self.report, self.expected, self.substitutions)
 
         self.assertTrue(any("Unexpected findings" in error for error in errors))
+
+    def test_finding_attached_to_wrong_check_fails_comparison(self) -> None:
+        bucket_result = next(
+            result
+            for result in self.report["results"]
+            if result["check_id"] == "gcs.public_bucket_iam"
+        )
+        firewall_result = next(
+            result
+            for result in self.report["results"]
+            if result["check_id"] == "compute.public_admin_ports"
+        )
+        misplaced = bucket_result["findings"].pop()
+        firewall_result["findings"].append(misplaced)
+
+        errors = compare_findings(self.report, self.expected, self.substitutions)
+
+        self.assertTrue(any("does not belong to check" in error for error in errors))

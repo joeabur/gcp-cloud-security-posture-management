@@ -25,6 +25,7 @@
 | --- | --- |
 | API permission failures appear clean | Results use `ERROR` or `NOT_ASSESSED`; registry catches only explicit provider error types. |
 | Malformed or incomplete evidence produces a pass | Invalid CIDRs, unknown settings, and unavailable effective audit policy are not assessed. |
+| Audit log exceptions silently bypass coverage | Required log types with exempted members produce a failing finding. |
 | Resource names inject HTML | JSON values and all HTML text, evidence, and remediation are escaped. |
 | Report or Terraform state leaks environment detail | Reports are not uploaded by CI; state and `.tfvars` are ignored; no credentials are stored in fixtures. |
 | Lab accidentally changes cloud resources | No autonomous apply occurs; the apply/destroy wrapper requires `--apply`; lab is empty and has no workloads. |

@@ -298,7 +298,15 @@ class PublicAllPortsIngressCheck:
             return False
         if allowed.ports is None:
             return True
-        return any(
-            PublicAdminPortsCheck._parse_port_spec(port_spec) == (0, 65535)
+        intervals = sorted(
+            PublicAdminPortsCheck._parse_port_spec(port_spec)
             for port_spec in allowed.ports
         )
+        next_uncovered = 0
+        for start, end in intervals:
+            if start > next_uncovered:
+                return False
+            next_uncovered = max(next_uncovered, end + 1)
+            if next_uncovered > 65535:
+                return True
+        return False

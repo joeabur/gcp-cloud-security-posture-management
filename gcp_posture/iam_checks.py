@@ -14,7 +14,7 @@ from gcp_posture.models import (
 )
 
 _PUBLIC_MEMBERS = {"allUsers", "allAuthenticatedUsers"}
-_BASIC_ROLES = {"roles/owner", "roles/editor"}
+_BASIC_ROLES = {"roles/owner", "roles/editor", "roles/viewer"}
 
 
 class BasicProjectRolesCheck:
@@ -27,6 +27,8 @@ class BasicProjectRolesCheck:
                 severity=(
                     Severity.CRITICAL
                     if binding.role == "roles/owner"
+                    else Severity.MEDIUM
+                    if binding.role == "roles/viewer"
                     else Severity.HIGH
                 ),
                 resource=f"projects/{client.project_id}",
@@ -198,14 +200,11 @@ class OldUserManagedServiceAccountKeysCheck:
                 if not _active_user_managed_key(key, self._now):
                     continue
                 created = key.valid_after
-                if (
-                    created is None
-                    or created.tzinfo is None
-                    or created.utcoffset() is None
-                ):
+                if created is None:
                     raise NotAssessedError(
                         f"Creation time is unavailable for key {key.key_id}"
                     )
+                _require_aware(created, key.key_id, "Creation")
                 if created > self._now:
                     raise NotAssessedError(
                         f"Creation time is in the future for key {key.key_id}"
@@ -249,9 +248,19 @@ def _active_user_managed_key(key: ServiceAccountKey, now: datetime) -> bool:
         return False
     if key.valid_before is None:
         return True
-    if key.valid_before.tzinfo is None:
-        raise NotAssessedError(f"Expiration time is invalid for key {key.key_id}")
+    _require_aware(key.valid_before, key.key_id, "Expiration")
     return key.valid_before > now
+
+
+def _require_aware(value: datetime, key_id: str, label: str) -> None:
+    if value.tzinfo is None:
+        raise NotAssessedError(f"{label} time is invalid for key {key_id}")
+    try:
+        offset = value.utcoffset()
+    except (OverflowError, ValueError) as error:
+        raise NotAssessedError(f"{label} time is invalid for key {key_id}") from error
+    if offset is None:
+        raise NotAssessedError(f"{label} time is invalid for key {key_id}")
 
 
 def _result(check_id: str, findings: Sequence[Finding]) -> CheckResult:

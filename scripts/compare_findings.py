@@ -47,6 +47,10 @@ def compare_findings(
             if not isinstance(finding, dict) or not isinstance(finding.get("id"), str):
                 return [f"{check_id} contains a finding without a string id."]
             finding_id = finding["id"]
+            if not finding_id.startswith(f"{check_id}:"):
+                errors.append(
+                    f"Finding {finding_id} does not belong to check {check_id}."
+                )
             if finding_id in actual_ids:
                 errors.append(f"Duplicate finding id: {finding_id}")
             actual_ids.add(finding_id)

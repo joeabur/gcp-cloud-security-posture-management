@@ -33,13 +33,19 @@ class RequiredAuditLogsCheck:
     def run(self, client: SecurityClient) -> CheckResult:
         findings: list[Finding] = []
         for service in _AUDITED_SERVICES:
-            enabled = client.get_effective_audit_log_types(service)
+            config = client.get_effective_audit_config(service)
+            enabled = {entry.log_type for entry in config.audit_log_configs}
             missing = self.log_types - enabled
-            if not missing:
+            exemptions = tuple(
+                f"{entry.log_type}: {', '.join(sorted(set(entry.exempted_members)))}"
+                for entry in config.audit_log_configs
+                if entry.log_type in self.log_types and entry.exempted_members
+            )
+            if not missing and not exemptions:
                 continue
             audit_blocks = "\n".join(
                 f'  audit_log_config {{\n    log_type = "{log_type}"\n  }}'
-                for log_type in sorted(missing)
+                for log_type in sorted(self.log_types)
             )
             findings.append(
                 Finding(
@@ -50,11 +56,13 @@ class RequiredAuditLogsCheck:
                         "service": service,
                         "missing_log_types": ", ".join(sorted(missing)),
                         "enabled_log_types": ", ".join(sorted(enabled)),
+                        "exempted_members": "; ".join(exemptions),
                     },
                     remediation=Remediation(
                         guidance=(
-                            f"Enable {', '.join(sorted(missing))} audit logging "
-                            f"for {service}. "
+                            f"Enable {', '.join(sorted(missing)) or 'the required'} "
+                            f"audit logging for {service} and remove exemptions for "
+                            "the protected log types. "
                             "Review inherited organization and folder policy before "
                             "changing project policy."
                         ),
@@ -62,7 +70,8 @@ class RequiredAuditLogsCheck:
                             "Export the current policy with "
                             "`gcloud projects get-iam-policy PROJECT_ID "
                             "--format=json`, "
-                            "add the auditConfigs entry, review the full policy, "
+                            "update auditConfigs to enable required log types and "
+                            "remove exemptions, review the full policy, "
                             "then submit it with `gcloud projects set-iam-policy "
                             "PROJECT_ID policy.json`."
                         ),

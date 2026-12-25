@@ -11,6 +11,17 @@
       "direction": "INGRESS",
       "source_ranges": ["::/0"],
       "allowed": [{"protocol": "tcp"}]
+    },
+    {
+      "name": "synthetic-internet-fragmented-tcp",
+      "direction": "INGRESS",
+      "source_ranges": ["0.0.0.0/0"],
+      "allowed": [
+        {
+          "protocol": "tcp",
+          "ports": ["0-32767", "32768-65535"]
+        }
+      ]
     }
   ]
 }

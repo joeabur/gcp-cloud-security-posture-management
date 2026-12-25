@@ -21,6 +21,17 @@ class ServiceAccountKey:
 
 
 @dataclass(frozen=True)
+class AuditLogTypeConfig:
+    log_type: str
+    exempted_members: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class EffectiveAuditConfig:
+    audit_log_configs: tuple[AuditLogTypeConfig, ...]
+
+
+@dataclass(frozen=True)
 class PolicyBinding:
     role: str
     members: tuple[str, ...]
@@ -66,4 +77,4 @@ class SecurityClient(Protocol):
         self, service_account_email: str
     ) -> Sequence[ServiceAccountKey]: ...
 
-    def get_effective_audit_log_types(self, service: str) -> frozenset[str]: ...
+    def get_effective_audit_config(self, service: str) -> EffectiveAuditConfig: ...
